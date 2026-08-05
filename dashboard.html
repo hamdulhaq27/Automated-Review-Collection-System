@@ -18,6 +18,9 @@
     CONTACT_EMAIL: "hello@brightreach.example",
     BOOKING_LINK: "#", // link to your actual booking/consultation page
     SURVEY_FORM_BASE_URL: "http://localhost:8000/survey.html",
+    // General "find us" link — reuses the same Place ID used in survey.html's review link.
+    // Swap this for your own Google Business Profile share link if you have a preferred one.
+    GOOGLE_MAPS_URL: "https://www.google.com/maps/place/?q=place_id:ChIJP1U3ylOT3zgRJ161K8NIWoo",
     // Same published CSV links used in dashboard.html
     LEADS_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTGOIFafQ5dg_vFa2voD1sMy5JM6yKeX242GPxXx-hRyc1hYn9rpHwYHM3pqJjyo4bdH5FTo0jbCMxg/pub?gid=1323577397&single=true&output=csv",
     RESPONSES_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTGOIFafQ5dg_vFa2voD1sMy5JM6yKeX242GPxXx-hRyc1hYn9rpHwYHM3pqJjyo4bdH5FTo0jbCMxg/pub?gid=1597916006&single=true&output=csv",
@@ -56,7 +59,6 @@
   section{ padding:80px 0; }
   @media (max-width:720px){ section{ padding:56px 0; } }
 
-  /* ---------- Nav ---------- */
   nav{
     position:sticky; top:0; z-index:50;
     background:rgba(250,249,246,0.85);
@@ -79,7 +81,6 @@
   .nav-cta:hover{ background:var(--plum-light); }
   @media (max-width:720px){ .nav-links{ display:none; } }
 
-  /* ---------- Hero ---------- */
   .hero{
     padding:96px 0 64px;
     position:relative;
@@ -136,7 +137,6 @@
   .stat-strip .stat .num{ font-size:28px; font-weight:800; color:var(--plum); }
   .stat-strip .stat .label{ font-size:13px; color:var(--muted); margin-top:2px; }
 
-  /* ---------- Services ---------- */
   .section-head{ max-width:560px; margin-bottom:44px; }
   .section-head .eyebrow{ margin-bottom:14px; }
   .section-head h2{ font-size:32px; margin:0 0 10px; color:var(--plum); letter-spacing:-0.01em; }
@@ -164,7 +164,6 @@
   .service-card h3{ font-size:16.5px; margin:0 0 8px; color:var(--ink); }
   .service-card p{ font-size:14px; color:var(--muted); margin:0; line-height:1.55; }
 
-  /* ---------- Testimonials ---------- */
   .testimonials-wrap{
     display:grid;
     grid-template-columns: 1.3fr 1fr;
@@ -233,7 +232,6 @@
   }
   .empty-note{ color:var(--muted); font-size:14px; grid-column:1/-1; }
 
-  /* ---------- QR / staff tool ---------- */
   .qr-section{ background:#F3F0FA; border-radius:24px; }
   .qr-panel{
     display:grid;
@@ -244,34 +242,6 @@
   @media (max-width:760px){ .qr-panel{ grid-template-columns:1fr; } }
   .qr-panel .copy h2{ font-size:26px; color:var(--plum); margin:0 0 10px; }
   .qr-panel .copy p{ color:var(--muted); font-size:15px; margin:0 0 24px; max-width:440px; }
-  .qr-input-row{ display:flex; gap:10px; max-width:420px; }
-  .qr-input{
-    flex:1;
-    padding:13px 16px;
-    border:1.5px solid var(--border);
-    border-radius:10px;
-    font-size:14.5px;
-    font-family:inherit;
-  }
-  .qr-btn{
-    padding:13px 22px;
-    border:none;
-    border-radius:10px;
-    background:var(--plum);
-    color:#fff;
-    font-weight:700;
-    font-size:14.5px;
-    cursor:pointer;
-    white-space:nowrap;
-  }
-  .qr-btn:hover{ background:var(--plum-light); }
-  .qr-link-out{
-    font-size:12.5px; color:var(--muted);
-    background:#fff; border-radius:8px; padding:10px 12px;
-    margin-top:14px; word-break:break-all; display:none;
-    border:1px solid var(--border);
-    max-width:420px;
-  }
   .qr-canvas-card{
     background:#fff;
     border-radius:18px;
@@ -280,13 +250,7 @@
     display:flex; align-items:center; justify-content:center;
     min-height:220px;
   }
-  #qrCanvasWrap:empty::before{
-    content:"QR will appear here";
-    color:var(--muted-light);
-    font-size:13px;
-  }
 
-  /* ---------- Footer ---------- */
   footer{
     border-top:1px solid var(--border);
     padding:40px 0;
@@ -306,7 +270,7 @@
     <div class="nav-links">
       <a href="#services">Services</a>
       <a href="#reviews">Reviews</a>
-      <a href="#feedback-tool">Get Feedback Link</a>
+      <a href="#feedback-tool">Find Us</a>
     </div>
     <a href="#" class="nav-cta" id="navCta">Book a call</a>
   </div>
@@ -402,14 +366,10 @@
       <div class="wrap" style="padding:48px 40px;">
         <div class="qr-panel">
           <div class="copy">
-            <span class="eyebrow">Team tool</span>
-            <h2>Generate a feedback link</h2>
-            <p>Enter a customer's Booking ID to build their personalized survey link and QR code — hand them the code to scan on the spot, or paste the link into a follow-up message.</p>
-            <div class="qr-input-row">
-              <input type="text" id="qrBookingId" class="qr-input" placeholder="e.g. BK-DD72C058">
-              <button class="qr-btn" id="qrGenerateBtn">Generate</button>
-            </div>
-            <div id="qrLinkOut" class="qr-link-out"></div>
+            <span class="eyebrow">Find us</span>
+            <h2>Scan to find us on Google Maps</h2>
+            <p>Save our location, check hours, or get directions — right from your phone.</p>
+            <a href="#" id="mapsLinkText" target="_blank" class="btn-secondary" style="display:inline-block;">Open in Google Maps ↗</a>
           </div>
           <div class="qr-canvas-card">
             <div id="qrCanvasWrap"></div>
@@ -436,7 +396,6 @@
   document.getElementById('navCta').href = CONFIG.BOOKING_LINK;
   document.getElementById('heroBookBtn').href = CONFIG.BOOKING_LINK;
 
-  // ---------- Real reviews (with honest sample fallback) ----------
   const STAR_SVG = '<svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.6 6.2.6-4.7 4.2 1.4 6.1L10 14.8 4.5 17.5l1.4-6.1L1.2 7.2l6.2-.6L10 1z"/></svg>';
   function starsRow(n){ return `<div class="stars-row">${STAR_SVG.repeat(Math.max(1, Math.min(5, n)))}</div>`; }
 
@@ -474,7 +433,6 @@
         const comment = (r[commentKey] || '').trim();
         const lead = leadByBookingId[r[bookingKey]];
         const fullName = lead ? (lead['Lead Name'] || '').trim() : '';
-        // First name + last-initial only, for a light layer of privacy
         const displayName = fullName
           ? fullName.split(' ')[0] + (fullName.split(' ')[1] ? ' ' + fullName.split(' ')[1][0] + '.' : '')
           : 'Verified customer';
@@ -525,29 +483,13 @@
     wrap.innerHTML = html;
   }
 
-  document.getElementById('qrGenerateBtn').addEventListener('click', () => {
-    const bid = document.getElementById('qrBookingId').value.trim();
-    const linkOut = document.getElementById('qrLinkOut');
-    const canvasWrap = document.getElementById('qrCanvasWrap');
-    canvasWrap.innerHTML = '';
-
-    if (!bid) {
-      linkOut.style.display = 'block';
-      linkOut.textContent = 'Enter a Booking ID first.';
-      return;
-    }
-
-    const url = `${CONFIG.SURVEY_FORM_BASE_URL}?bid=${encodeURIComponent(bid)}`;
-    linkOut.style.display = 'block';
-    linkOut.textContent = url;
-
-    new QRCode(canvasWrap, {
-      text: url,
-      width: 168,
-      height: 168,
-      colorDark: "#2B2250",
-      colorLight: "#ffffff"
-    });
+  document.getElementById('mapsLinkText').href = CONFIG.GOOGLE_MAPS_URL;
+  new QRCode(document.getElementById('qrCanvasWrap'), {
+    text: CONFIG.GOOGLE_MAPS_URL,
+    width: 168,
+    height: 168,
+    colorDark: "#2B2250",
+    colorLight: "#ffffff"
   });
 </script>
 
