@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrightReach — Admin Panel</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+<script>
+  /* ============================================================
+     CONFIG
+     ============================================================
+     CSV URLs: File -> Share -> Publish to web -> select tab -> CSV -> Publish
+     EDIT URLs: just the normal Google Sheets URL for that tab (for the
+     "Open in Sheets" button — this panel is read-only, edits happen there).
+  */
+  const CONFIG = {
+    BUSINESS_NAME: "BrightReach",
+    LEADS_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTGOIFafQ5dg_vFa2voD1sMy5JM6yKeX242GPxXx-hRyc1hYn9rpHwYHM3pqJjyo4bdH5FTo0jbCMxg/pub?gid=1323577397&single=true&output=csv",
+    RESPONSES_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTGOIFafQ5dg_vFa2voD1sMy5JM6yKeX242GPxXx-hRyc1hYn9rpHwYHM3pqJjyo4bdH5FTo0jbCMxg/pub?gid=1597916006&single=true&output=csv",
+    LEADS_EDIT_URL: "REPLACE_WITH_YOUR_SHEET_URL#gid=1323577397",
+    RESPONSES_EDIT_URL: "REPLACE_WITH_YOUR_SHEET_URL#gid=1597916006"
+  };
+</script>
+
+<style>
+  :root{
+    --bg:#F5F4F1;
+    --surface:#FFFFFF;
+    --ink:#241F33;
+    --plum:#2B2250;
+    --plum-light:#443A78;
+    --amber:#E8A33D;
+    --amber-dark:#C77F1F;
+    --green:#3F7D58;
+    --red:#B3261E;
+    --muted:#6B6470;
+    --border:#E2DFD8;
+    --row-alt:#FAF9F7;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    background:var(--bg);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color:var(--ink);
+    font-size:14px;
+  }
+  header{
+    background:var(--plum);
+    color:#fff;
+    padding:18px 26px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  header h1{ margin:0; font-size:18px; font-weight:700; }
+  header .badge{
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    background:rgba(255,255,255,0.15);
+    padding:4px 10px;
+    border-radius:999px;
+    margin-left:10px;
+  }
+
+  main{ max-width:1400px; margin:0 auto; padding:22px 20px 60px; }
+
+  .tabs{
+    display:flex;
+    gap:4px;
+    margin-bottom:16px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:4px;
+    width:fit-content;
+  }
+  .tab-btn{
+    border:none;
+    background:none;
+    padding:9px 20px;
+    font-size:13.5px;
+    font-weight:700;
+    color:var(--muted);
+    border-radius:9px;
+    cursor:pointer;
+  }
+  .tab-btn.active{ background:var(--plum); color:#fff; }
+
+  .toolbar{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:14px;
+  }
+  .search-input{
+    flex:1;
+    min-width:220px;
+    padding:10px 14px;
+    border:1.5px solid var(--border);
+    border-radius:10px;
+    font-size:13.5px;
+    background:var(--surface);
+  }
+  .toolbar button{
+    padding:10px 16px;
+    border-radius:10px;
+    border:1.5px solid var(--border);
+    background:var(--surface);
+    font-size:13px;
+    font-weight:700;
+    color:var(--ink);
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .toolbar button:hover{ border-color:var(--plum-light); }
+  .toolbar .primary{
+    background:var(--plum);
+    color:#fff;
+    border-color:var(--plum);
+  }
+  .toolbar .primary:hover{ background:var(--plum-light); }
+  .row-count{ font-size:12.5px; color:var(--muted); white-space:nowrap; }
+
+  .table-scroll{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:14px;
+    overflow:auto;
+    max-height:70vh;
+  }
+  table{ border-collapse:collapse; width:100%; font-size:13px; }
+  th{
+    position:sticky; top:0;
+    background:var(--plum);
+    color:#fff;
+    text-align:left;
+    padding:10px 14px;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    cursor:pointer;
+    user-select:none;
+    white-space:nowrap;
+  }
+  th:hover{ background:var(--plum-light); }
+  th .arrow{ opacity:.6; margin-left:4px; font-size:10px; }
+  td{
+    padding:9px 14px;
+    border-bottom:1px solid var(--border);
+    white-space:nowrap;
+    max-width:280px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  tbody tr:nth-child(even){ background:var(--row-alt); }
+  tbody tr:hover{ background:#F1EEFB; }
+
+  .pill{
+    display:inline-block;
+    padding:3px 10px;
+    border-radius:999px;
+    font-size:11px;
+    font-weight:700;
+  }
+  .pill.pending{ background:#FBEBD2; color:var(--amber-dark); }
+  .pill.sent{ background:#E3E8FF; color:#39469E; }
+  .pill.positive{ background:#E1F0E5; color:var(--green); }
+  .pill.negative{ background:#FBE7E5; color:var(--red); }
+  .pill.open{ background:#FBE7E5; color:var(--red); }
+  .pill.default{ background:#EFEDF7; color:var(--plum-light); }
+
+  .rating-cell{ font-weight:700; }
+  .rating-cell.good{ color:var(--green); }
+  .rating-cell.bad{ color:var(--red); }
+
+  .status-line{
+    font-size:12.5px;
+    color:var(--muted);
+    padding:10px 4px;
+  }
+  .status-line.error{ color:var(--red); }
+  .empty{ text-align:center; color:var(--muted); padding:30px; font-size:13.5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; align-items:center;">
+    <h1 id="brandTitle">Admin Panel</h1>
+  </div>
+  <div class="row-count" id="lastLoadedNote"></div>
+</header>
+
+<main>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="leads">Leads</button>
+    <button class="tab-btn" data-tab="responses">Survey Responses</button>
+  </div>
+
+  <div class="toolbar">
+    <input type="text" id="searchInput" class="search-input" placeholder="Search this table…">
+    <span class="row-count" id="rowCount"></span>
+    <button id="refreshBtn">↻ Refresh data</button>
+    <button class="primary" id="openSheetBtn">Open in Google Sheets ↗</button>
+  </div>
+
+  <div id="statusLine" class="status-line"></div>
+  <div class="table-scroll">
+    <div id="tableWrap"><p class="empty">Loading…</p></div>
+  </div>
+
+</main>
+
+<script>
+  document.getElementById('brandTitle').textContent = CONFIG.BUSINESS_NAME + ' Admin Panel';
+
+  const state = {
+    activeTab: 'leads',
+    data: { leads: [], responses: [] },
+    columns: { leads: [], responses: [] },
+    sortCol: null,
+    sortDir: 1,
+    loadedAt: { leads: null, responses: null }
+  };
+
+  function loadCsv(url) {
+    return new Promise((resolve, reject) => {
+      if (!url || url.startsWith('REPLACE_WITH')) { reject(new Error('CSV URL not configured')); return; }
+      Papa.parse(url, {
+        download: true, header: true, skipEmptyLines: true,
+        complete: (r) => resolve(r.data),
+        error: (err) => reject(err)
+      });
+    });
+  }
+
+  function statusPill(value) {
+    const v = (value || '').toLowerCase();
+    let cls = 'default';
+    if (v.includes('pending')) cls = 'pending';
+    else if (v.includes('sent')) cls = 'sent';
+    else if (v.includes('positive')) cls = 'positive';
+    else if (v.includes('negative')) cls = 'negative';
+    else if (v.includes('open')) cls = 'open';
+    else if (!value) return '—';
+    return `<span class="pill ${cls}">${value}</span>`;
+  }
+
+  function isStatusColumn(col) {
+    const c = col.toLowerCase();
+    return c.includes('status');
+  }
+  function isRatingColumn(col) {
+    const c = col.toLowerCase();
+    return c.includes('rating') || c.includes('satisf');
+  }
+
+  function renderTable() {
+    const tab = state.activeTab;
+    let rows = state.data[tab] || [];
+    const columns = state.columns[tab] || [];
+    const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+    if (query) {
+      rows = rows.filter(r => columns.some(c => (r[c] || '').toLowerCase().includes(query)));
+    }
+
+    if (state.sortCol) {
+      rows = [...rows].sort((a, b) => {
+        const av = (a[state.sortCol] || '').toString();
+        const bv = (b[state.sortCol] || '').toString();
+        const an = parseFloat(av), bn = parseFloat(bv);
+        if (!isNaN(an) && !isNaN(bn)) return (an - bn) * state.sortDir;
+        return av.localeCompare(bv) * state.sortDir;
+      });
+    }
+
+    document.getElementById('rowCount').textContent = `${rows.length} row${rows.length !== 1 ? 's' : ''}`;
+
+    const wrap = document.getElementById('tableWrap');
+    if (columns.length === 0) {
+      wrap.innerHTML = '<p class="empty">No data loaded yet.</p>';
+      return;
+    }
+    if (rows.length === 0) {
+      wrap.innerHTML = '<p class="empty">No matching rows.</p>';
+      return;
+    }
+
+    let html = '<table><thead><tr>';
+    columns.forEach(c => {
+      const arrow = state.sortCol === c ? (state.sortDir === 1 ? '▲' : '▼') : '';
+      html += `<th data-col="${c}">${c} <span class="arrow">${arrow}</span></th>`;
+    });
+    html += '</tr></thead><tbody>';
+
+    rows.forEach(r => {
+      html += '<tr>';
+      columns.forEach(c => {
+        let val = r[c] || '';
+        if (isStatusColumn(c)) {
+          val = statusPill(val);
+        } else if (isRatingColumn(c)) {
+          const n = parseInt(val, 10);
+          if (!isNaN(n)) val = `<span class="rating-cell ${n >= 4 ? 'good' : 'bad'}">${n} ★</span>`;
+        } else {
+          val = val.replace(/</g, '&lt;');
+        }
+        html += `<td title="${(r[c] || '').toString().replace(/"/g, '&quot;')}">${val}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+
+    wrap.querySelectorAll('th').forEach(th => {
+      th.addEventListener('click', () => {
+        const col = th.dataset.col;
+        if (state.sortCol === col) state.sortDir *= -1;
+        else { state.sortCol = col; state.sortDir = 1; }
+        renderTable();
+      });
+    });
+  }
+
+  function loadTab(tab, url) {
+    const statusLine = document.getElementById('statusLine');
+    statusLine.className = 'status-line';
+    statusLine.textContent = 'Loading…';
+    loadCsv(url).then(rows => {
+      state.data[tab] = rows;
+      state.columns[tab] = rows.length ? Object.keys(rows[0]) : [];
+      state.loadedAt[tab] = new Date();
+      statusLine.textContent = '';
+      updateLastLoadedNote();
+      if (state.activeTab === tab) renderTable();
+    }).catch(err => {
+      statusLine.className = 'status-line error';
+      statusLine.textContent = `Couldn't load this sheet — check the CSV URL in CONFIG. (${err.message})`;
+      document.getElementById('tableWrap').innerHTML = '';
+    });
+  }
+
+  function updateLastLoadedNote() {
+    const t = state.loadedAt[state.activeTab];
+    document.getElementById('lastLoadedNote').textContent = t
+      ? `Last loaded ${t.toLocaleTimeString()}`
+      : '';
+  }
+
+  function switchTab(tab) {
+    state.activeTab = tab;
+    state.sortCol = null;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    document.getElementById('searchInput').value = '';
+    document.getElementById('openSheetBtn').onclick = () => {
+      window.open(tab === 'leads' ? CONFIG.LEADS_EDIT_URL : CONFIG.RESPONSES_EDIT_URL, '_blank');
+    };
+    updateLastLoadedNote();
+    renderTable();
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+  document.getElementById('searchInput').addEventListener('input', renderTable);
+  document.getElementById('refreshBtn').addEventListener('click', () => {
+    loadTab('leads', CONFIG.LEADS_CSV_URL);
+    loadTab('responses', CONFIG.RESPONSES_CSV_URL);
+  });
+
+  // Initial load
+  switchTab('leads');
+  loadTab('leads', CONFIG.LEADS_CSV_URL);
+  loadTab('responses', CONFIG.RESPONSES_CSV_URL);
+</script>
+
+</body>
+</html>

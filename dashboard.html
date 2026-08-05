@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrightReach — Digital Marketing That Compounds</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<script>
+  /* ============================================================
+     CONFIG — edit these for your own business
+     ============================================================ */
+  const CONFIG = {
+    BUSINESS_NAME: "BrightReach",
+    TAGLINE: "Digital marketing that compounds.",
+    CONTACT_EMAIL: "hello@brightreach.example",
+    BOOKING_LINK: "#", // link to your actual booking/consultation page
+    SURVEY_FORM_BASE_URL: "http://localhost:8000/survey.html",
+    // Same published CSV links used in dashboard.html
+    LEADS_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTGOIFafQ5dg_vFa2voD1sMy5JM6yKeX242GPxXx-hRyc1hYn9rpHwYHM3pqJjyo4bdH5FTo0jbCMxg/pub?gid=1323577397&single=true&output=csv",
+    RESPONSES_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTGOIFafQ5dg_vFa2voD1sMy5JM6yKeX242GPxXx-hRyc1hYn9rpHwYHM3pqJjyo4bdH5FTo0jbCMxg/pub?gid=1597916006&single=true&output=csv",
+    // Minimum real reviews needed before sample cards stop appearing
+    MIN_REAL_REVIEWS_TO_HIDE_SAMPLES: 3
+  };
+</script>
+
+<style>
+  :root{
+    --bg:#FAF9F6;
+    --surface:#FFFFFF;
+    --ink:#241F33;
+    --plum:#2B2250;
+    --plum-deep:#1B1536;
+    --plum-light:#443A78;
+    --amber:#E8A33D;
+    --amber-dark:#C77F1F;
+    --green:#3F7D58;
+    --muted:#6B6470;
+    --muted-light:#948FA3;
+    --border:#E7E3DC;
+    --shadow: 0 1px 2px rgba(36,31,51,0.04), 0 12px 32px rgba(36,31,51,0.08);
+  }
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height:1.5;
+  }
+  a{ color:inherit; }
+  .wrap{ max-width:1100px; margin:0 auto; padding:0 24px; }
+  section{ padding:80px 0; }
+  @media (max-width:720px){ section{ padding:56px 0; } }
+
+  /* ---------- Nav ---------- */
+  nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(250,249,246,0.85);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--border);
+  }
+  nav .wrap{
+    display:flex; align-items:center; justify-content:space-between;
+    padding-top:16px; padding-bottom:16px;
+  }
+  .logo{ font-weight:800; font-size:18px; color:var(--plum); letter-spacing:-0.01em; }
+  .nav-links{ display:flex; gap:28px; font-size:14px; font-weight:600; }
+  .nav-links a{ text-decoration:none; color:var(--muted); transition:color .15s; }
+  .nav-links a:hover{ color:var(--plum); }
+  .nav-cta{
+    background:var(--plum); color:#fff; text-decoration:none;
+    padding:10px 20px; border-radius:999px; font-size:14px; font-weight:700;
+    transition: background .15s;
+  }
+  .nav-cta:hover{ background:var(--plum-light); }
+  @media (max-width:720px){ .nav-links{ display:none; } }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    padding:96px 0 64px;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:"";
+    position:absolute; inset:-20% -10% auto -10%; height:520px;
+    background:radial-gradient(700px 400px at 30% 20%, #EFE6FB 0%, transparent 65%);
+    z-index:-1;
+  }
+  .eyebrow{
+    display:inline-block;
+    font-size:12.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--amber-dark);
+    background:#FBEBD2;
+    padding:6px 14px;
+    border-radius:999px;
+    margin-bottom:20px;
+  }
+  .hero h1{
+    font-size:clamp(32px, 5vw, 54px);
+    line-height:1.08;
+    margin:0 0 20px;
+    color:var(--plum);
+    letter-spacing:-0.02em;
+    max-width:780px;
+  }
+  .hero p.lede{
+    font-size:18px;
+    color:var(--muted);
+    max-width:560px;
+    margin:0 0 32px;
+  }
+  .hero-ctas{ display:flex; gap:14px; flex-wrap:wrap; margin-bottom:56px; }
+  .btn-primary{
+    background:var(--plum); color:#fff; text-decoration:none;
+    padding:14px 26px; border-radius:12px; font-weight:700; font-size:15px;
+    transition: background .15s;
+  }
+  .btn-primary:hover{ background:var(--plum-light); }
+  .btn-secondary{
+    background:transparent; color:var(--plum); text-decoration:none;
+    padding:14px 26px; border-radius:12px; font-weight:700; font-size:15px;
+    border:1.5px solid var(--border);
+    transition: border-color .15s;
+  }
+  .btn-secondary:hover{ border-color:var(--plum-light); }
+
+  .stat-strip{
+    display:flex; gap:48px; flex-wrap:wrap;
+    padding-top:32px; border-top:1px solid var(--border);
+  }
+  .stat-strip .stat .num{ font-size:28px; font-weight:800; color:var(--plum); }
+  .stat-strip .stat .label{ font-size:13px; color:var(--muted); margin-top:2px; }
+
+  /* ---------- Services ---------- */
+  .section-head{ max-width:560px; margin-bottom:44px; }
+  .section-head .eyebrow{ margin-bottom:14px; }
+  .section-head h2{ font-size:32px; margin:0 0 10px; color:var(--plum); letter-spacing:-0.01em; }
+  .section-head p{ color:var(--muted); font-size:15.5px; margin:0; }
+
+  .services-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));
+    gap:18px;
+  }
+  .service-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:26px 24px;
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .service-card:hover{ transform:translateY(-3px); box-shadow:var(--shadow); }
+  .service-card .icon-badge{
+    width:40px; height:40px; border-radius:10px;
+    background:#F1EEFB; color:var(--plum);
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:16px;
+  }
+  .service-card h3{ font-size:16.5px; margin:0 0 8px; color:var(--ink); }
+  .service-card p{ font-size:14px; color:var(--muted); margin:0; line-height:1.55; }
+
+  /* ---------- Testimonials ---------- */
+  .testimonials-wrap{
+    display:grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap:20px;
+  }
+  @media (max-width:820px){ .testimonials-wrap{ grid-template-columns:1fr; } }
+
+  .quote-feature{
+    background:var(--plum);
+    color:#fff;
+    border-radius:20px;
+    padding:40px 36px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+  }
+  .stars-row{ display:flex; gap:3px; margin-bottom:20px; }
+  .stars-row svg{ width:18px; height:18px; fill:var(--amber); }
+  .quote-feature blockquote{
+    font-size:22px; line-height:1.45; margin:0 0 28px; font-weight:500;
+    letter-spacing:-0.01em;
+  }
+  .quote-feature .who{ font-size:14px; color:#C9C2E8; }
+  .quote-feature .who strong{ color:#fff; display:block; font-size:15px; margin-bottom:2px; }
+
+  .quote-stack{ display:flex; flex-direction:column; gap:16px; }
+  .quote-card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:22px 24px;
+    flex:1;
+  }
+  .quote-card .stars-row svg{ fill:var(--amber); }
+  .quote-card .stars-row{ margin-bottom:12px; }
+  .quote-card p{ font-size:14.5px; color:var(--ink); margin:0 0 14px; line-height:1.55; }
+  .quote-card .who{ font-size:13px; color:var(--muted); }
+  .quote-card .who strong{ color:var(--ink); }
+
+  .sample-tag{
+    display:inline-block;
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    padding:2px 9px;
+    border-radius:999px;
+    background:rgba(255,255,255,0.15);
+    color:#fff;
+    margin-left:8px;
+    vertical-align:middle;
+  }
+  .quote-card .sample-tag{
+    background:#F1EEFB;
+    color:var(--plum-light);
+  }
+  .verified-tag{
+    display:inline-block;
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    color:var(--green);
+    margin-left:8px;
+    vertical-align:middle;
+  }
+  .empty-note{ color:var(--muted); font-size:14px; grid-column:1/-1; }
+
+  /* ---------- QR / staff tool ---------- */
+  .qr-section{ background:#F3F0FA; border-radius:24px; }
+  .qr-panel{
+    display:grid;
+    grid-template-columns: 1fr 300px;
+    gap:36px;
+    align-items:center;
+  }
+  @media (max-width:760px){ .qr-panel{ grid-template-columns:1fr; } }
+  .qr-panel .copy h2{ font-size:26px; color:var(--plum); margin:0 0 10px; }
+  .qr-panel .copy p{ color:var(--muted); font-size:15px; margin:0 0 24px; max-width:440px; }
+  .qr-input-row{ display:flex; gap:10px; max-width:420px; }
+  .qr-input{
+    flex:1;
+    padding:13px 16px;
+    border:1.5px solid var(--border);
+    border-radius:10px;
+    font-size:14.5px;
+    font-family:inherit;
+  }
+  .qr-btn{
+    padding:13px 22px;
+    border:none;
+    border-radius:10px;
+    background:var(--plum);
+    color:#fff;
+    font-weight:700;
+    font-size:14.5px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .qr-btn:hover{ background:var(--plum-light); }
+  .qr-link-out{
+    font-size:12.5px; color:var(--muted);
+    background:#fff; border-radius:8px; padding:10px 12px;
+    margin-top:14px; word-break:break-all; display:none;
+    border:1px solid var(--border);
+    max-width:420px;
+  }
+  .qr-canvas-card{
+    background:#fff;
+    border-radius:18px;
+    box-shadow:var(--shadow);
+    padding:24px;
+    display:flex; align-items:center; justify-content:center;
+    min-height:220px;
+  }
+  #qrCanvasWrap:empty::before{
+    content:"QR will appear here";
+    color:var(--muted-light);
+    font-size:13px;
+  }
+
+  /* ---------- Footer ---------- */
+  footer{
+    border-top:1px solid var(--border);
+    padding:40px 0;
+  }
+  footer .wrap{
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;
+  }
+  footer .logo{ font-size:15px; }
+  footer .fine{ font-size:13px; color:var(--muted); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="logo" id="navLogo">BrightReach</div>
+    <div class="nav-links">
+      <a href="#services">Services</a>
+      <a href="#reviews">Reviews</a>
+      <a href="#feedback-tool">Get Feedback Link</a>
+    </div>
+    <a href="#" class="nav-cta" id="navCta">Book a call</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Digital Marketing Agency</span>
+    <h1 id="heroHeadline">Marketing that compounds, not campaigns that expire.</h1>
+    <p class="lede">We build the search, social, and paid systems that keep bringing customers back long after the invoice is paid — for founders who'd rather grow steadily than gamble on a viral post.</p>
+    <div class="hero-ctas">
+      <a href="#" class="btn-primary" id="heroBookBtn">Book a free consultation</a>
+      <a href="#reviews" class="btn-secondary">See what clients say</a>
+    </div>
+    <div class="stat-strip">
+      <div class="stat"><div class="num">150+</div><div class="label">businesses helped</div></div>
+      <div class="stat"><div class="num">4.9★</div><div class="label">average client rating</div></div>
+      <div class="stat"><div class="num">6 yrs</div><div class="label">running campaigns</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="services">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">What we do</span>
+      <h2>Full-funnel marketing, handled end to end</h2>
+      <p>Pick one service or hand us the whole funnel — we scope around what actually moves your numbers.</p>
+    </div>
+    <div class="services-grid">
+      <div class="service-card">
+        <div class="icon-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        </div>
+        <h3>SEO & Organic Growth</h3>
+        <p>Technical fixes, content strategy, and link building aimed at compounding traffic, not one-off spikes.</p>
+      </div>
+      <div class="service-card">
+        <div class="icon-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        </div>
+        <h3>Paid Advertising</h3>
+        <p>Google, Meta, and LinkedIn campaigns built around real unit economics, not vanity click-through rates.</p>
+      </div>
+      <div class="service-card">
+        <div class="icon-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>
+        </div>
+        <h3>Social Media Management</h3>
+        <p>Consistent posting, community replies, and a content calendar that doesn't fall apart after week three.</p>
+      </div>
+      <div class="service-card">
+        <div class="icon-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.9 6.3 6.9.7-5.2 4.7 1.5 6.8L12 17.8 5.9 21l1.5-6.8L2.2 9.5l6.9-.7L12 2z"/></svg>
+        </div>
+        <h3>Brand & Content</h3>
+        <p>Positioning, messaging, and content that sounds like a person wrote it — because one did.</p>
+      </div>
+      <div class="service-card">
+        <div class="icon-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h.01M15 9h.01M9 15c.83.67 1.87 1 3 1s2.17-.33 3-1"/></svg>
+        </div>
+        <h3>Web Design</h3>
+        <p>Sites built to convert visitors into booked calls, not just look good in a portfolio screenshot.</p>
+      </div>
+      <div class="service-card">
+        <div class="icon-badge">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5M4 19h16M8 15l3-4 3 3 4-6"/></svg>
+        </div>
+        <h3>Analytics & Reporting</h3>
+        <p>A dashboard you'll actually open, showing what's working and what's quietly burning budget.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="reviews">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Client reviews</span>
+      <h2>What it's like to work with us</h2>
+      <p id="reviewsSubline">Real feedback from our post-service survey.</p>
+    </div>
+    <div class="testimonials-wrap" id="testimonialsWrap">
+      <p class="empty-note">Loading reviews…</p>
+    </div>
+  </div>
+</section>
+
+<section id="feedback-tool">
+  <div class="wrap">
+    <div class="qr-section">
+      <div class="wrap" style="padding:48px 40px;">
+        <div class="qr-panel">
+          <div class="copy">
+            <span class="eyebrow">Team tool</span>
+            <h2>Generate a feedback link</h2>
+            <p>Enter a customer's Booking ID to build their personalized survey link and QR code — hand them the code to scan on the spot, or paste the link into a follow-up message.</p>
+            <div class="qr-input-row">
+              <input type="text" id="qrBookingId" class="qr-input" placeholder="e.g. BK-DD72C058">
+              <button class="qr-btn" id="qrGenerateBtn">Generate</button>
+            </div>
+            <div id="qrLinkOut" class="qr-link-out"></div>
+          </div>
+          <div class="qr-canvas-card">
+            <div id="qrCanvasWrap"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="logo" id="footerLogo">BrightReach</div>
+    <div class="fine" id="footerContact"></div>
+    <div class="fine">© <span id="year"></span> BrightReach. All rights reserved.</div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('navLogo').textContent = CONFIG.BUSINESS_NAME;
+  document.getElementById('footerLogo').textContent = CONFIG.BUSINESS_NAME;
+  document.getElementById('footerContact').textContent = CONFIG.CONTACT_EMAIL;
+  document.getElementById('year').textContent = new Date().getFullYear();
+  document.getElementById('navCta').href = CONFIG.BOOKING_LINK;
+  document.getElementById('heroBookBtn').href = CONFIG.BOOKING_LINK;
+
+  // ---------- Real reviews (with honest sample fallback) ----------
+  const STAR_SVG = '<svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.6 6.2.6-4.7 4.2 1.4 6.1L10 14.8 4.5 17.5l1.4-6.1L1.2 7.2l6.2-.6L10 1z"/></svg>';
+  function starsRow(n){ return `<div class="stars-row">${STAR_SVG.repeat(Math.max(1, Math.min(5, n)))}</div>`; }
+
+  const SAMPLE_TESTIMONIALS = [
+    { quote: "Within four months our organic traffic had roughly doubled, and it's stayed there instead of dropping off the way our last agency's spikes always did.", who: "Sample Name, Sample Title", rating: 5, sample: true },
+    { quote: "Reporting is the first thing I've actually understood without a follow-up call.", who: "Sample Name", rating: 5, sample: true },
+    { quote: "Booked solid for the first time in two years, and it's held steady.", who: "Sample Name", rating: 5, sample: true }
+  ];
+
+  function loadCsvSafe(url){
+    return new Promise((resolve) => {
+      if (!url || url.startsWith('REPLACE_WITH')) { resolve([]); return; }
+      Papa.parse(url, {
+        download: true, header: true, skipEmptyLines: true,
+        complete: (r) => resolve(r.data),
+        error: () => resolve([])
+      });
+    });
+  }
+
+  Promise.all([
+    loadCsvSafe(CONFIG.RESPONSES_CSV_URL),
+    loadCsvSafe(CONFIG.LEADS_CSV_URL)
+  ]).then(([responses, leads]) => {
+    const leadByBookingId = {};
+    leads.forEach(l => { if (l['Booking ID']) leadByBookingId[l['Booking ID']] = l; });
+
+    const ratingKey = Object.keys(responses[0] || {}).find(k => k.toLowerCase().includes('rating') || k.toLowerCase().includes('satisf')) || 'Rating';
+    const commentKey = Object.keys(responses[0] || {}).find(k => k.toLowerCase().includes('comment')) || 'Comments';
+    const bookingKey = Object.keys(responses[0] || {}).find(k => k.toLowerCase().includes('booking')) || 'Booking ID';
+
+    const realReviews = responses
+      .map(r => {
+        const rating = parseInt(r[ratingKey], 10);
+        const comment = (r[commentKey] || '').trim();
+        const lead = leadByBookingId[r[bookingKey]];
+        const fullName = lead ? (lead['Lead Name'] || '').trim() : '';
+        // First name + last-initial only, for a light layer of privacy
+        const displayName = fullName
+          ? fullName.split(' ')[0] + (fullName.split(' ')[1] ? ' ' + fullName.split(' ')[1][0] + '.' : '')
+          : 'Verified customer';
+        return { rating, quote: comment, who: displayName, sample: false };
+      })
+      .filter(r => r.rating >= 4 && r.quote.length > 0)
+      .sort((a, b) => b.rating - a.rating);
+
+    const needed = Math.max(0, CONFIG.MIN_REAL_REVIEWS_TO_HIDE_SAMPLES - realReviews.length);
+    const finalList = realReviews.concat(SAMPLE_TESTIMONIALS.slice(0, needed)).slice(0, 3);
+
+    renderTestimonials(finalList);
+
+    if (realReviews.length === 0) {
+      document.getElementById('reviewsSubline').textContent = 'Sample reviews shown below — real client feedback will appear here automatically as survey responses come in.';
+    }
+  });
+
+  function renderTestimonials(list) {
+    const wrap = document.getElementById('testimonialsWrap');
+    if (list.length === 0) {
+      wrap.innerHTML = '<p class="empty-note">No reviews yet — check back soon.</p>';
+      return;
+    }
+    const [feature, ...rest] = list;
+    const tag = (item) => item.sample ? '<span class="sample-tag">Sample</span>' : '<span class="verified-tag">✓ Verified</span>';
+
+    let html = `
+      <div class="quote-feature">
+        <div>
+          ${starsRow(feature.rating)}
+          <blockquote>"${feature.quote}"</blockquote>
+        </div>
+        <div class="who"><strong>${feature.who}</strong>${tag(feature)}</div>
+      </div>
+      <div class="quote-stack">`;
+
+    rest.forEach(item => {
+      html += `
+        <div class="quote-card">
+          ${starsRow(item.rating)}
+          <p>"${item.quote}"</p>
+          <div class="who"><strong>${item.who}</strong>${tag(item)}</div>
+        </div>`;
+    });
+
+    html += `</div>`;
+    wrap.innerHTML = html;
+  }
+
+  document.getElementById('qrGenerateBtn').addEventListener('click', () => {
+    const bid = document.getElementById('qrBookingId').value.trim();
+    const linkOut = document.getElementById('qrLinkOut');
+    const canvasWrap = document.getElementById('qrCanvasWrap');
+    canvasWrap.innerHTML = '';
+
+    if (!bid) {
+      linkOut.style.display = 'block';
+      linkOut.textContent = 'Enter a Booking ID first.';
+      return;
+    }
+
+    const url = `${CONFIG.SURVEY_FORM_BASE_URL}?bid=${encodeURIComponent(bid)}`;
+    linkOut.style.display = 'block';
+    linkOut.textContent = url;
+
+    new QRCode(canvasWrap, {
+      text: url,
+      width: 168,
+      height: 168,
+      colorDark: "#2B2250",
+      colorLight: "#ffffff"
+    });
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrightReach — Quick Feedback</title>
+<style>
+  /* ============================================================
+     CONFIG — edit these three values, nothing else needs to change
+     ============================================================ */
+</style>
+</head>
+<body>
+<script>
+  const CONFIG = {
+    // Your Make.com "Custom Webhook" URL (Scenario 2 trigger)
+    MAKE_WEBHOOK_URL: "https://hook.us2.make.com/auylc0vuyya25lj3gmngpfn8xvnrdo8y",
+    // Your Google Business review link (search.google.com/local/writereview?placeid=...)
+    GOOGLE_REVIEW_URL: "https://search.google.com/local/writereview?placeid=ChIJP1U3ylOT3zgRJ161K8NIWoo",
+    // Business name shown in the header
+    BUSINESS_NAME: "BrightReach Digital"
+  };
+</script>
+
+<style>
+  :root{
+    --bg:#FAF9F6;
+    --surface:#FFFFFF;
+    --ink:#241F33;
+    --plum:#2B2250;
+    --plum-light:#443A78;
+    --amber:#E8A33D;
+    --amber-dark:#C77F1F;
+    --green:#3F7D58;
+    --muted:#6B6470;
+    --border:#E7E3DC;
+    --shadow: 0 1px 2px rgba(36,31,51,0.04), 0 8px 24px rgba(36,31,51,0.06);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #EFE9FB 0%, transparent 60%),
+      var(--bg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color:var(--ink);
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:40px 16px 80px;
+  }
+  .card{
+    width:100%;
+    max-width:560px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:20px;
+    box-shadow:var(--shadow);
+    padding:36px 32px 32px;
+    animation: rise .5s ease both;
+  }
+  @keyframes rise{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+  @media (prefers-reduced-motion: reduce){ .card{animation:none;} }
+
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--amber-dark);
+    font-weight:700;
+    margin:0 0 6px;
+  }
+  h1{
+    font-size:26px;
+    line-height:1.25;
+    margin:0 0 8px;
+    color:var(--plum);
+    letter-spacing:-0.01em;
+  }
+  .sub{
+    color:var(--muted);
+    font-size:15px;
+    margin:0 0 28px;
+    line-height:1.5;
+  }
+
+  .field{ margin-bottom:26px; }
+  .field label.qlabel{
+    display:block;
+    font-weight:600;
+    font-size:15px;
+    margin-bottom:12px;
+    color:var(--ink);
+  }
+  .required{ color:var(--amber-dark); }
+
+  /* Star rating */
+  .stars{
+    display:flex;
+    gap:6px;
+    justify-content:space-between;
+    max-width:320px;
+  }
+  .star-btn{
+    appearance:none;
+    border:none;
+    background:none;
+    cursor:pointer;
+    padding:4px;
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    color:var(--muted);
+    transition:transform .15s ease;
+  }
+  .star-btn:hover{ transform:translateY(-2px); }
+  .star-btn svg{ width:34px; height:34px; transition: fill .15s ease, stroke .15s ease; }
+  .star-btn .num{ font-size:11px; font-weight:600; }
+  .star-btn[data-active="true"] svg{ fill:var(--amber); stroke:var(--amber-dark); }
+  .star-btn[data-active="true"] .num{ color:var(--amber-dark); }
+
+  /* Choice pills */
+  .pills{ display:flex; flex-wrap:wrap; gap:10px; }
+  .pill{
+    border:1.5px solid var(--border);
+    background:var(--surface);
+    border-radius:999px;
+    padding:10px 18px;
+    font-size:14px;
+    font-weight:600;
+    color:var(--ink);
+    cursor:pointer;
+    transition: all .15s ease;
+  }
+  .pill:hover{ border-color:var(--plum-light); }
+  .pill[data-active="true"]{
+    background:var(--plum);
+    border-color:var(--plum);
+    color:#fff;
+  }
+
+  textarea{
+    width:100%;
+    border:1.5px solid var(--border);
+    border-radius:12px;
+    padding:12px 14px;
+    font-family:inherit;
+    font-size:14px;
+    resize:vertical;
+    min-height:80px;
+    color:var(--ink);
+  }
+  textarea:focus, .pill:focus-visible, .star-btn:focus-visible, .submit-btn:focus-visible{
+    outline:2px solid var(--plum-light);
+    outline-offset:2px;
+  }
+
+  .submit-btn{
+    width:100%;
+    border:none;
+    background:var(--plum);
+    color:#fff;
+    font-size:16px;
+    font-weight:700;
+    padding:15px 20px;
+    border-radius:12px;
+    cursor:pointer;
+    margin-top:6px;
+    transition: background .15s ease, transform .1s ease;
+  }
+  .submit-btn:hover{ background:var(--plum-light); }
+  .submit-btn:active{ transform:scale(.99); }
+  .submit-btn:disabled{ opacity:.6; cursor:not-allowed; }
+
+  .error-note{
+    color:#B3261E;
+    font-size:13px;
+    margin-top:8px;
+    display:none;
+  }
+
+  /* Outcome screens */
+  .outcome{
+    text-align:center;
+    padding:20px 4px 4px;
+    animation: rise .4s ease both;
+  }
+  .outcome .icon{
+    width:64px; height:64px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    margin:0 auto 18px;
+  }
+  .outcome.positive .icon{ background:#EAF3EC; color:var(--green); }
+  .outcome.negative .icon{ background:#F1EEFB; color:var(--plum); }
+  .outcome h2{ font-size:22px; margin:0 0 10px; color:var(--plum); }
+  .outcome p{ color:var(--muted); font-size:15px; line-height:1.6; margin:0 0 20px; }
+  .redirect-note{
+    font-size:13px;
+    color:var(--muted);
+  }
+  .manual-link{
+    display:inline-block;
+    margin-top:6px;
+    color:var(--plum);
+    font-weight:600;
+    text-decoration:none;
+    border-bottom:1.5px solid var(--amber);
+  }
+
+  .hidden{ display:none !important; }
+  .footer-note{
+    text-align:center;
+    font-size:12px;
+    color:var(--muted);
+    margin-top:22px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="card" id="card">
+
+    <!-- ===================== FORM ===================== -->
+    <div id="formView">
+      <p class="eyebrow" id="brandLabel">Feedback</p>
+      <h1>How did we do?</h1>
+      <p class="sub">Just a few quick questions — takes about 30 seconds.</p>
+
+      <form id="surveyForm">
+
+        <div class="field">
+          <label class="qlabel">How satisfied were you with our service? <span class="required">*</span></label>
+          <div class="stars" id="ratingStars" role="radiogroup" aria-label="Satisfaction rating">
+            <!-- generated by JS -->
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="qlabel">Was communication clear? <span class="required">*</span></label>
+          <div class="pills" data-group="communication">
+            <button type="button" class="pill" data-value="Excellent">Excellent</button>
+            <button type="button" class="pill" data-value="Good">Good</button>
+            <button type="button" class="pill" data-value="Average">Average</button>
+            <button type="button" class="pill" data-value="Poor">Poor</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="qlabel">Would you use us again? <span class="required">*</span></label>
+          <div class="pills" data-group="useAgain">
+            <button type="button" class="pill" data-value="Yes">Yes</button>
+            <button type="button" class="pill" data-value="Maybe">Maybe</button>
+            <button type="button" class="pill" data-value="No">No</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="qlabel">Would you recommend us? <span class="required">*</span></label>
+          <div class="pills" data-group="recommend">
+            <button type="button" class="pill" data-value="Yes">Yes</button>
+            <button type="button" class="pill" data-value="No">No</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="qlabel">Additional comments <span style="color:var(--muted); font-weight:400;">(optional)</span></label>
+          <textarea id="comments" placeholder="Anything you'd like us to know?"></textarea>
+        </div>
+
+        <p class="error-note" id="errorNote">Please answer all required questions before submitting.</p>
+
+        <button type="submit" class="submit-btn" id="submitBtn">Submit feedback</button>
+      </form>
+
+      <p class="footer-note" id="bookingRefNote"></p>
+    </div>
+
+    <!-- ===================== POSITIVE OUTCOME ===================== -->
+    <div id="positiveView" class="outcome positive hidden">
+      <div class="icon">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h2>Thanks so much!</h2>
+      <p>We're really glad you had a great experience. Mind sharing it on Google? It helps other people find us.</p>
+      <p class="redirect-note">Taking you there now…</p>
+      <a href="#" id="manualReviewLink" class="manual-link">Not redirected? Click here</a>
+    </div>
+
+    <!-- ===================== NEGATIVE OUTCOME ===================== -->
+    <div id="negativeView" class="outcome negative hidden">
+      <div class="icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><path d="M12 8v5M12 16h.01M10.29 3.86l-8.15 14A2 2 0 004 21h16a2 2 0 001.86-3.14l-8.15-14a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h2>Thanks for your honesty</h2>
+      <p>We're sorry your experience wasn't what it should've been. We're already looking into this, and someone from our team will reach out to you shortly.</p>
+    </div>
+
+  </div>
+
+<script>
+  // ---------- Elements ----------
+  const formView = document.getElementById('formView');
+  const positiveView = document.getElementById('positiveView');
+  const negativeView = document.getElementById('negativeView');
+  const surveyForm = document.getElementById('surveyForm');
+  const ratingStars = document.getElementById('ratingStars');
+  const errorNote = document.getElementById('errorNote');
+  const submitBtn = document.getElementById('submitBtn');
+  const bookingRefNote = document.getElementById('bookingRefNote');
+  const manualReviewLink = document.getElementById('manualReviewLink');
+  const brandLabel = document.getElementById('brandLabel');
+
+  brandLabel.textContent = CONFIG.BUSINESS_NAME + ' Feedback';
+  manualReviewLink.href = CONFIG.GOOGLE_REVIEW_URL;
+
+  // ---------- Read Booking ID from URL (?bid=BK-XXXX) ----------
+  const params = new URLSearchParams(window.location.search);
+  const bookingId = params.get('bid') || '';
+  if (bookingId) {
+    bookingRefNote.textContent = 'Ref: ' + bookingId;
+  }
+
+  // ---------- Build star rating (1-5) ----------
+  let selectedRating = null;
+  for (let i = 1; i <= 5; i++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'star-btn';
+    btn.dataset.value = i;
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', 'false');
+    btn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.7 1.5 6.8L12 17.8 5.9 21l1.5-6.8L2.2 9.5l6.9-.7L12 2.5z"/>
+      </svg>
+      <span class="num">${i}</span>
+    `;
+    btn.addEventListener('click', () => {
+      selectedRating = i;
+      document.querySelectorAll('.star-btn').forEach(s => {
+        const active = Number(s.dataset.value) <= i;
+        s.dataset.active = active;
+        s.setAttribute('aria-checked', s.dataset.value == i ? 'true' : 'false');
+      });
+    });
+    ratingStars.appendChild(btn);
+  }
+
+  // ---------- Pill groups (single-select each) ----------
+  const pillGroups = {};
+  document.querySelectorAll('.pills').forEach(group => {
+    const name = group.dataset.group;
+    pillGroups[name] = null;
+    group.querySelectorAll('.pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        group.querySelectorAll('.pill').forEach(p => p.dataset.active = 'false');
+        pill.dataset.active = 'true';
+        pillGroups[name] = pill.dataset.value;
+      });
+    });
+  });
+
+  // ---------- Submit ----------
+  surveyForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    errorNote.style.display = 'none';
+
+    if (!selectedRating || !pillGroups.communication || !pillGroups.useAgain || !pillGroups.recommend) {
+      errorNote.style.display = 'block';
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting…';
+
+    const payload = {
+      bookingId: bookingId,
+      rating: selectedRating,
+      communication: pillGroups.communication,
+      useAgain: pillGroups.useAgain,
+      recommend: pillGroups.recommend,
+      comments: document.getElementById('comments').value.trim(),
+      submittedAt: new Date().toISOString()
+    };
+
+    // Fire-and-forget to Make webhook. We don't block the UX on network
+    // success — a slow/failed webhook shouldn't trap the customer on a
+    // spinner, and Make's own scenario history is the source of truth.
+    try {
+      fetch(CONFIG.MAKE_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(err => console.warn('Webhook send failed (non-blocking):', err));
+    } catch (err) {
+      console.warn('Webhook send failed (non-blocking):', err);
+    }
+
+    formView.classList.add('hidden');
+
+    if (selectedRating >= 4) {
+      positiveView.classList.remove('hidden');
+      // True auto-redirect — this is the piece Google Forms/Tally couldn't do.
+      setTimeout(() => {
+        window.location.href = CONFIG.GOOGLE_REVIEW_URL;
+      }, 1800);
+    } else {
+      negativeView.classList.remove('hidden');
+    }
+  });
+</script>
+
+</body>
+</html>
